@@ -171,6 +171,8 @@ jobs:
   build-ios:
     runs-on: ${{ inputs.ios_runner }}
     timeout-minutes: 180
+    env:
+      CCACHE_MAXSIZE: 500M
     outputs:
       build_success: ${{ steps.build.outcome == 'success' }}
     steps:
@@ -211,16 +213,36 @@ jobs:
           restore-keys: |
             pods-${{ runner.os }}-
 
-      - name: Cache ccache (iOS)
+      - name: Set up iOS build caches
+        id: ios-cache
+        run: |
+          if ! command -v ccache >/dev/null; then
+            brew install ccache
+          fi
+          ccache --version
+
+          xcode=$(xcodebuild -version)
+          printf 'xcode=%s\n' "${xcode##* }" >> "$GITHUB_OUTPUT"
+          {
+            printf 'CCACHE_DIR=%s/ccache\n' "$RUNNER_TEMP"
+            printf 'GYM_CLONED_SOURCE_PACKAGES_PATH=%s/SourcePackages\n' "$RUNNER_TEMP"
+          } >> "$GITHUB_ENV"
+
+      - name: Cache iOS compiler outputs
         uses: actions/cache@v6
         with:
-          path: |
-            ~/Library/Caches/ccache
-            ~/.ccache
-            ~/.cache/ccache
-          key: ccache-ios-${{ runner.os }}-${{ hashFiles('yarn.lock', 'app.json', 'package.json', 'eas.json') }}
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-ios-${{ runner.arch }}-${{ steps.ios-cache.outputs.xcode }}-${{ hashFiles('yarn.lock', 'app.json', 'app.config.ts', 'package.json', 'eas.json', 'plugins/**') }}
           restore-keys: |
-            ccache-ios-${{ runner.os }}-
+            ccache-ios-${{ runner.arch }}-${{ steps.ios-cache.outputs.xcode }}-
+
+      - name: Cache Swift packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.GYM_CLONED_SOURCE_PACKAGES_PATH }}
+          key: swiftpm-ios-${{ runner.arch }}-${{ steps.ios-cache.outputs.xcode }}-${{ hashFiles('yarn.lock', 'app.json', 'app.config.ts', 'package.json', 'plugins/**') }}
+          restore-keys: |
+            swiftpm-ios-${{ runner.arch }}-${{ steps.ios-cache.outputs.xcode }}-
 
       - name: Setup Expo
         uses: expo/expo-github-action@v9
@@ -234,11 +256,18 @@ jobs:
 
       - name: Build iOS App
         id: build
-        run: eas build --profile production --platform ios --local --non-interactive --output ${{ github.workspace }}/usthing.ipa
+        run: |
+          ccache --zero-stats
+          eas build --profile production --platform ios --local --non-interactive --output "$GITHUB_WORKSPACE/usthing.ipa"
         env:
           IS_SUBMIT_BUILD: ${{ inputs.submit }}
           IS_RELEASE_BUILD: ${{ inputs.release }}
-          CCACHE_MAXSIZE: 500M
+          # A stable path lets ccache reuse compiler inputs that contain absolute paths.
+          EAS_LOCAL_BUILD_WORKINGDIR: ${{ runner.temp }}/eas-ios
+
+      - name: Report compiler cache statistics
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
+        run: ccache --show-stats
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v7
