@@ -25,6 +25,13 @@ on:
         type: boolean
         description: "Release?"
         required: false
+      ios_runner:
+        type: choice
+        description: "iOS runner image"
+        default: macos-26
+        options:
+          - macos-26
+          - xcode-27
 
 jobs:
   build-android:
@@ -162,7 +169,7 @@ jobs:
           -F "apkVersion=$(jq -r '.expo.version' app.json)"
 
   build-ios:
-    runs-on: macos-26
+    runs-on: ${{ inputs.ios_runner }}
     timeout-minutes: 180
     outputs:
       build_success: ${{ steps.build.outcome == 'success' }}
