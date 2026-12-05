@@ -151,7 +151,7 @@ jobs:
         if: ${{ inputs.submit == true }}
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.3"
+          ruby-version: 3.4
 
       - name: Submit to Google Play
         if: ${{ inputs.submit == true }}
@@ -307,7 +307,7 @@ jobs:
         if: ${{ inputs.submit == true }}
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.3"
+          ruby-version: 3.4
 
       - name: Submit to TestFlight
         if: ${{ inputs.submit == true }}
