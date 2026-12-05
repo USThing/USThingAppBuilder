@@ -140,11 +140,37 @@ jobs:
           retention-days: 7
           compression-level: 6
 
-      # https://docs.expo.dev/submit/ios/#submitting-your-app-using-ci
+      - name: Setup Ruby
+        if: ${{ inputs.submit == true }}
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
       - name: Submit to Google Play
         if: ${{ inputs.submit == true }}
         continue-on-error: ${{ inputs.release == false }}
-        run: eas submit --profile production --platform android --non-interactive --path ${{ github.workspace }}/usthing.aab
+        env:
+          GOOGLE_PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [[ -z "$GOOGLE_PLAY_JSON" ]]; then
+            echo "::error::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret is not set."
+            exit 1
+          fi
+          gem install fastlane --no-document
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s' "$GOOGLE_PLAY_JSON" > "$key_file"
+          fastlane supply \
+            --aab "${{ github.workspace }}/usthing.aab" \
+            --package_name com.usthing.android \
+            --json_key "$key_file" \
+            --track internal \
+            --release_status completed \
+            --skip_upload_apk true \
+            --skip_upload_metadata true \
+            --skip_upload_images true \
+            --skip_upload_screenshots true \
+            --skip_upload_changelogs true
 
       - name: Submit to Production Server
         if: ${{ inputs.release == true }}
