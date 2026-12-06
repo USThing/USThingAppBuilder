@@ -165,19 +165,24 @@ jobs:
           fi
           gem install fastlane --no-document
           key_file=$(mktemp)
-          trap 'rm -f "$key_file"' EXIT
+          metadata_dir=$(mktemp -d)
+          trap 'rm -rf "$key_file" "$metadata_dir"' EXIT
           printf '%s' "$GOOGLE_PLAY_JSON" > "$key_file"
+          changelog=$(git log -1 --pretty=format:'%h %s')
+          mkdir -p "$metadata_dir/en-US/changelogs"
+          printf '%s' "${changelog:0:500}" > "$metadata_dir/en-US/changelogs/default.txt"
           fastlane supply \
             --aab "${{ github.workspace }}/usthing.aab" \
             --package_name com.usthing.android \
             --json_key "$key_file" \
             --track internal \
             --release_status completed \
+            --metadata_path "$metadata_dir" \
             --skip_upload_apk true \
             --skip_upload_metadata true \
             --skip_upload_images true \
             --skip_upload_screenshots true \
-            --skip_upload_changelogs true
+            --skip_upload_changelogs false
 
       - name: Submit to Production Server
         if: ${{ inputs.release == true }}
@@ -323,10 +328,12 @@ jobs:
           key_file=$(mktemp)
           trap 'rm -f "$key_file"' EXIT
           printf '%s' "$ASC_API_KEY_JSON" > "$key_file"
+          changelog=$(git log -1 --pretty=format:'%h %s')
           fastlane pilot upload \
             --ipa "${{ github.workspace }}/usthing.ipa" \
             --apple_id 965883733 \
             --api_key_path "$key_file" \
+            --changelog "${changelog:0:4000}" \
             --skip_waiting_for_build_processing true
 
   report-status-create:
