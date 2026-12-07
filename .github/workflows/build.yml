@@ -52,20 +52,18 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Setup Corepack
-        run: corepack enable
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
-      - name: Cache Yarn
+      - name: Cache Bun
         uses: actions/cache@v6
         with:
-          path: |
-            .yarn/cache
-            ~/.yarn/berry/cache
-            ~/.cache/node/corepack/v1
-            ~/Library/Caches/node/corepack/v1
-          key: yarn-${{ runner.os }}-${{ hashFiles('yarn.lock', '.yarnrc.yml', 'package.json') }}
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock', 'bunfig.toml', 'package.json') }}
           restore-keys: |
-            yarn-${{ runner.os }}-
+            bun-${{ runner.os }}-
 
       - name: Setup JDK
         uses: actions/setup-java@v6
@@ -95,7 +93,7 @@ jobs:
           eas-version: latest
 
       - name: Install Dependencies
-        run: yarn --immutable && npm install -g --allow-scripts=@posthog/cli @posthog/cli
+        run: bun install --frozen-lockfile && npm install -g --allow-scripts=@posthog/cli @posthog/cli
 
       # Build the AAB and APK in one Gradle run so they share compilation, R8,
       # and NDK work. EAS resolves `gradleCommand` from eas.json at CLI time, so
@@ -219,20 +217,18 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Setup Corepack
-        run: corepack enable
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
-      - name: Cache Yarn
+      - name: Cache Bun
         uses: actions/cache@v6
         with:
-          path: |
-            .yarn/cache
-            ~/.yarn/berry/cache
-            ~/.cache/node/corepack/v1
-            ~/Library/Caches/node/corepack/v1
-          key: yarn-${{ runner.os }}-${{ hashFiles('yarn.lock', '.yarnrc.yml', 'package.json') }}
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock', 'bunfig.toml', 'package.json') }}
           restore-keys: |
-            yarn-${{ runner.os }}-
+            bun-${{ runner.os }}-
 
       - name: Cache CocoaPods
         uses: actions/cache@v6
@@ -240,7 +236,7 @@ jobs:
           path: |
             ~/Library/Caches/CocoaPods
             ~/.cocoapods
-          key: pods-${{ runner.os }}-${{ hashFiles('yarn.lock', 'package.json', 'app.json', 'eas.json') }}
+          key: pods-${{ runner.os }}-${{ hashFiles('bun.lock', 'package.json', 'app.json', 'eas.json') }}
           restore-keys: |
             pods-${{ runner.os }}-
 
@@ -263,7 +259,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ccache-ios-${{ runner.arch }}-${{ steps.ios-cache.outputs.xcode }}-${{ hashFiles('yarn.lock', 'app.json', 'app.config.ts', 'package.json', 'eas.json', 'plugins/**') }}
+          key: ccache-ios-${{ runner.arch }}-${{ steps.ios-cache.outputs.xcode }}-${{ hashFiles('bun.lock', 'app.json', 'app.config.ts', 'package.json', 'eas.json', 'plugins/**') }}
           restore-keys: |
             ccache-ios-${{ runner.arch }}-${{ steps.ios-cache.outputs.xcode }}-
 
@@ -271,7 +267,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ env.GYM_CLONED_SOURCE_PACKAGES_PATH }}
-          key: swiftpm-ios-${{ runner.arch }}-${{ steps.ios-cache.outputs.xcode }}-${{ hashFiles('yarn.lock', 'app.json', 'app.config.ts', 'package.json', 'plugins/**') }}
+          key: swiftpm-ios-${{ runner.arch }}-${{ steps.ios-cache.outputs.xcode }}-${{ hashFiles('bun.lock', 'app.json', 'app.config.ts', 'package.json', 'plugins/**') }}
           restore-keys: |
             swiftpm-ios-${{ runner.arch }}-${{ steps.ios-cache.outputs.xcode }}-
 
@@ -283,7 +279,7 @@ jobs:
           eas-version: latest
 
       - name: Install Dependencies
-        run: yarn --immutable && npm install -g --allow-scripts=@posthog/cli @posthog/cli
+        run: bun install --frozen-lockfile && npm install -g --allow-scripts=@posthog/cli @posthog/cli
 
       - name: Build iOS App
         id: build
