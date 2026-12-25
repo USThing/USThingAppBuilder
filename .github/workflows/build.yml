@@ -9,6 +9,7 @@ permissions:
 env:
   EXPO_NO_TELEMETRY: 1
   CI: 1
+  APP_VERSION: ${{ inputs.app_version }}
 
 on:
   workflow_dispatch:
@@ -17,6 +18,9 @@ on:
         type: string
         description: "Ref to Build"
         required: true
+      app_version:
+        type: string
+        description: "Optional Expo marketing version (x.y.z)"
       submit:
         type: boolean
         description: "Submit?"
@@ -185,6 +189,7 @@ jobs:
       - name: Submit to Production Server
         if: ${{ inputs.release == true }}
         run: |
+          version=${APP_VERSION:-$(jq -er '.expo.version' app.json)}
           curl --fail-with-body --show-error --silent \
           --connect-timeout 30 \
           --max-time 300 \
@@ -195,7 +200,7 @@ jobs:
           'https://static.api.usthing.xyz/v1/apk/latest' \
           -H 'Authorization: Bearer ${{ secrets.ANDROID_APK_RELEASE_KEY }}' \
           -F 'apkFile=@${{ github.workspace }}/usthing.apk' \
-          -F "apkVersion=$(jq -r '.expo.version' app.json)"
+          --form-string "apkVersion=$version"
 
   build-ios:
     runs-on: ${{ inputs.ios_runner }}
